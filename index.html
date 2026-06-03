@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0b1720" />
+  <title>Taxi Meckenheim GmbH – Arbeitszeiterfassung</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand-card">
+        <div class="brand-icon">TM</div>
+        <div>
+          <p class="eyebrow">Arbeitszeiterfassung</p>
+          <h1>Taxi Meckenheim GmbH</h1>
+        </div>
+      </div>
+      <nav class="nav" aria-label="Hauptnavigation">
+        <button class="nav-btn active" data-view="terminal">Schicht-Terminal</button>
+        <button class="nav-btn" data-view="dashboard">Dashboard</button>
+        <button class="nav-btn" data-view="employees">Mitarbeiter</button>
+        <button class="nav-btn" data-view="reports">Monatsberichte</button>
+        <button class="nav-btn" data-view="settings">Einstellungen</button>
+      </nav>
+      <div class="sidebar-note">
+        <strong>Pflichtfelder:</strong><br />Beginn, Ende, Pausen und Nettoarbeitszeit werden automatisch berechnet.
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Heute</p>
+          <h2 id="todayLabel">–</h2>
+        </div>
+        <div class="topbar-actions">
+          <span id="syncBadge" class="badge">Lokal gespeichert</span>
+          <button id="installBtn" class="ghost hidden">App installieren</button>
+        </div>
+      </header>
+
+      <section id="terminal" class="view active">
+        <div class="grid two">
+          <div class="card hero-card">
+            <div class="card-head">
+              <div>
+                <p class="eyebrow">Live-Erfassung</p>
+                <h3>Schicht starten, Pause buchen, Schicht beenden</h3>
+              </div>
+              <span class="status-dot" id="terminalStatus">Bereit</span>
+            </div>
+
+            <div class="form-grid">
+              <label>Mitarbeiter
+                <select id="employeeSelect"></select>
+              </label>
+              <label>PIN / Kürzel
+                <input id="pinInput" type="password" inputmode="numeric" placeholder="Optional" autocomplete="off" />
+              </label>
+              <label>Fahrzeug
+                <input id="vehicleInput" placeholder="z. B. Taxi 1" />
+              </label>
+              <label>Kennzeichen
+                <input id="plateInput" placeholder="z. B. SU-TM 123" />
+              </label>
+              <label>Kilometerstand Start
+                <input id="kmStartInput" type="number" min="0" placeholder="optional" />
+              </label>
+              <label>Schichtart
+                <select id="shiftTypeInput">
+                  <option>Tagschicht</option>
+                  <option>Spätschicht</option>
+                  <option>Nachtschicht</option>
+                  <option>Bereitschaft / Rufdienst</option>
+                  <option>Büro / Disposition</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="button-row">
+              <button id="startShiftBtn" class="primary">Schicht starten</button>
+              <button id="pauseBtn" class="warning" disabled>Pause starten</button>
+              <button id="endShiftBtn" class="danger" disabled>Schicht beenden</button>
+            </div>
+
+            <div id="activeShiftBox" class="active-box hidden"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <p class="eyebrow">Tageskontrolle</p>
+                <h3>Aktive Schichten</h3>
+              </div>
+              <button id="refreshBtn" class="ghost">Aktualisieren</button>
+            </div>
+            <div id="activeList" class="list empty-state">Noch keine aktive Schicht.</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="dashboard" class="view">
+        <div class="filters card">
+          <label>Zeitraum von
+            <input id="filterFrom" type="date" />
+          </label>
+          <label>bis
+            <input id="filterTo" type="date" />
+          </label>
+          <label>Mitarbeiter
+            <select id="filterEmployee"></select>
+          </label>
+          <button id="applyFilters" class="primary small">Auswerten</button>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card"><span>Netto-Stunden</span><strong id="statHours">0:00</strong></div>
+          <div class="stat-card"><span>Schichten</span><strong id="statShifts">0</strong></div>
+          <div class="stat-card"><span>Pausen</span><strong id="statBreaks">0:00</strong></div>
+          <div class="stat-card"><span>Prüfhinweise</span><strong id="statWarnings">0</strong></div>
+        </div>
+
+        <div class="card table-card">
+          <div class="card-head">
+            <div>
+              <p class="eyebrow">Übersicht</p>
+              <h3>Arbeitszeiten</h3>
+            </div>
+            <div class="button-row compact">
+              <button id="exportCsvBtn" class="ghost">CSV exportieren</button>
+              <button id="printBtn" class="ghost">Drucken / PDF</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="shiftsTable">
+              <thead>
+                <tr>
+                  <th>Datum</th>
+                  <th>Mitarbeiter</th>
+                  <th>Start</th>
+                  <th>Ende</th>
+                  <th>Pause</th>
+                  <th>Netto</th>
+                  <th>Fahrzeug</th>
+                  <th>Km</th>
+                  <th>Hinweise</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="employees" class="view">
+        <div class="grid two">
+          <div class="card">
+            <div class="card-head"><div><p class="eyebrow">Stammdaten</p><h3>Mitarbeiter anlegen</h3></div></div>
+            <div class="form-grid one">
+              <label>Name
+                <input id="empName" placeholder="Vorname Nachname" />
+              </label>
+              <label>Rolle
+                <select id="empRole">
+                  <option>Fahrer</option>
+                  <option>Disposition</option>
+                  <option>Büro</option>
+                  <option>Aushilfe / Minijob</option>
+                  <option>Geschäftsführung</option>
+                </select>
+              </label>
+              <label>Stundenlohn brutto (€)
+                <input id="empWage" type="number" min="0" step="0.01" placeholder="z. B. 13.90" />
+              </label>
+              <label>PIN / Kürzel
+                <input id="empPin" placeholder="optional, z. B. 1234" />
+              </label>
+              <label>Notiz
+                <textarea id="empNote" rows="3" placeholder="optional"></textarea>
+              </label>
+            </div>
+            <button id="addEmpBtn" class="primary">Mitarbeiter speichern</button>
+          </div>
+          <div class="card">
+            <div class="card-head"><div><p class="eyebrow">Team</p><h3>Alle Mitarbeiter</h3></div></div>
+            <div id="employeeList" class="list"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="reports" class="view">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <p class="eyebrow">Lohnvorbereitung</p>
+              <h3>Monatsbericht pro Mitarbeiter</h3>
+            </div>
+          </div>
+          <div class="form-grid report-grid">
+            <label>Monat
+              <input id="reportMonth" type="month" />
+            </label>
+            <label>Mitarbeiter
+              <select id="reportEmployee"></select>
+            </label>
+            <button id="createReportBtn" class="primary small">Bericht erstellen</button>
+          </div>
+          <div id="reportOutput" class="report-output"></div>
+        </div>
+      </section>
+
+      <section id="settings" class="view">
+        <div class="grid two">
+          <div class="card">
+            <div class="card-head"><div><p class="eyebrow">Firma</p><h3>Unternehmensdaten</h3></div></div>
+            <div class="form-grid one">
+              <label>Firmenname<input id="companyName" /></label>
+              <label>Adresse<input id="companyAddress" /></label>
+              <label>E-Mail<input id="companyEmail" /></label>
+              <label>Standard-Hinweis<textarea id="companyNotice" rows="4"></textarea></label>
+            </div>
+            <button id="saveSettingsBtn" class="primary">Einstellungen speichern</button>
+          </div>
+          <div class="card">
+            <div class="card-head"><div><p class="eyebrow">Admin</p><h3>Zeiten bearbeiten & Korrekturen protokollieren</h3></div></div>
+            <div class="form-grid one">
+              <label>Admin-PIN eingeben
+                <input id="adminPinInput" type="password" inputmode="numeric" placeholder="Standard: 9999 – bitte ändern" autocomplete="off" />
+              </label>
+            </div>
+            <div class="button-row wrap">
+              <button id="unlockAdminBtn" class="primary">Admin freischalten</button>
+              <button id="lockAdminBtn" class="ghost">Admin sperren</button>
+            </div>
+            <p id="adminStatusText" class="muted"></p>
+            <hr class="soft-line" />
+            <div class="form-grid one">
+              <label>Neue Admin-PIN
+                <input id="newAdminPin" type="password" inputmode="numeric" placeholder="mindestens 4 Zeichen/Ziffern" autocomplete="off" />
+              </label>
+            </div>
+            <button id="saveAdminPinBtn" class="ghost">Admin-PIN ändern</button>
+            <h3 class="section-title">Letzte Korrekturen</h3>
+            <div id="auditList" class="list empty-state">Noch keine Admin-Korrekturen.</div>
+          </div>
+
+          <div class="card danger-zone">
+            <div class="card-head"><div><p class="eyebrow">Sicherung</p><h3>Daten exportieren / importieren</h3></div></div>
+            <div class="button-row wrap">
+              <button id="exportBackupBtn" class="ghost">Backup JSON exportieren</button>
+              <label class="file-label">Backup importieren<input id="importBackupInput" type="file" accept="application/json" /></label>
+              <button id="resetDemoBtn" class="ghost danger-text">Demo-Daten neu laden</button>
+            </div>
+            <p class="muted">Hinweis: Diese Version speichert lokal im Browser. Für mehrere Geräte gleichzeitig ist eine Datenbank-Anbindung erforderlich.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <button id="modalClose" class="modal-close">×</button>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
